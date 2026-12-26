@@ -4,19 +4,11 @@ exteraGram Plugin SDK plugin (Python 3.11). No network; no numpy/pandas.
 Results are shown only inside the BottomSheet and never sent to the chat,
 except an explicit "Save to Saved Messages" action that targets me.id.
 """
-from exteragram.sdk import Plugin, config, hooks, me, menu, register
-from exteragram.sdk.types import HookStrategy, MenuItemType
-from exteragram.alib import (
-    Button,
-    Card,
-    Field,
-    Header,
-    State,
-    VBox,
-    show_bottom_sheet,
-)
+from base_plugin import BasePlugin, HookResult, HookStrategy
+from ui.settings import Header, Input, Text
+from alib import Button, Card, Field, State, VBox, show_bottom_sheet
 
-from carsi_calc import compute_totals, format_markdown, parse_input
+requirements = ["exteragram-alib"]
 
 DEFAULT_COMMAND = ".table"
 COMMAND_KEY = "command"
@@ -29,7 +21,7 @@ APP_VERSION = ">=12.5.1"
 
 
 def _read_number(field, default: float = 0.0) -> float:
-    """Read a numeric value from an exteragram-alib Field defensively."""
+    """Read a numeric value from an alib Field defensively."""
     for attr in ("value", "text"):
         val = getattr(field, attr, None)
         if val is None or val == "":
@@ -41,30 +33,26 @@ def _read_number(field, default: float = 0.0) -> float:
     return default
 
 
-@register(
-    id=PLUGIN_ID,
-    name=PLUGIN_NAME,
-    author=PLUGIN_AUTHOR,
-    version=PLUGIN_VERSION,
-    sdk_version=SDK_VERSION,
-    app_version=APP_VERSION,
-)
-class CArsi(Plugin):
+class CArsi(BasePlugin):
     """BottomSheet calculator for resellers."""
 
     def __init__(self, context):
         super().__init__(context)
         self.command = self.config.get(COMMAND_KEY, DEFAULT_COMMAND)
 
+    # ---- SDK lifecycle: register hook + menu ----
+    def on_plugin_load(self):
+        self.add_on_send_message_hook(
+            self.on_send_message, strategy=HookStrategy.CANCEL
+        )
+        self.add_chat_action_menu_item(PLUGIN_NAME, self.chat_action)
+
     # ---- Settings: configurable command ----
-    def settings_schema(self):
+    def get_settings(self):
         return [
-            {
-                "key": COMMAND_KEY,
-                "label": "Command",
-                "type": "text",
-                "default": DEFAULT_COMMAND,
-            }
+            Header(PLUGIN_NAME),
+            Input("Command", key=COMMAND_KEY, default=self.command),
+            Text("Prefix that opens the calculator (default .table)"),
         ]
 
     def on_settings_changed(self, key, value):
@@ -73,15 +61,14 @@ class CArsi(Plugin):
             self.config.set(COMMAND_KEY, self.command)
 
     # ---- Hook: cancel configured command, open BottomSheet ----
-    @hooks.on_send_message_hook(strategy=HookStrategy.CANCEL)
     def on_send_message(self, event):
         text = (event.message.text or "").strip()
         if text.startswith(self.command):
-            event.cancel()
             self._open_sheet(event, text[len(self.command):].strip())
+            return HookResult.CANCEL
+        return HookResult.CONTINUE
 
     # ---- Menu: chat action menu item ----
-    @menu.chat_action_menu(MenuItemType.CHAT_ACTION_MENU, title=PLUGIN_NAME)
     def chat_action(self, event):
         self._open_sheet(event, "")
 
@@ -108,11 +95,12 @@ class CArsi(Plugin):
                 return
             balance = _read_number(balance_field)
             event.send_message(
-                me.id, format_markdown(items, compute_totals(items, balance))
+                event.me.id, format_markdown(items, compute_totals(items, balance))
             )
 
         content = VBox(
             Header(PLUGIN_NAME),
+            Text("Name: buy 400, sell 800, qty 10"),
             field,
             balance_field,
             Button("Calculate", on_click=on_calculate),
