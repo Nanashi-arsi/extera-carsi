@@ -1,24 +1,23 @@
 # AGENT_STATE
 
 ## Phase
-- CArsi plugin v2: Balance input added; PR #1 open (branch active).
+- CArsi v1.0.0 build + catalog done; Release v1.0.0 created; asset upload blocked.
 
 ## Last commit
-- `5d069ab` docs: update AGENT_STATE for CArsi plugin completion.
+- `f12ddf0` build: add carsi.plugin v1.0.0 archive and catalog index.
 
 ## Known facts
-- Branch `arena/63762f53-extera-carsi` active, from `main` (`b84cf6b`); PR #1 open.
-- `carsi_calc.py`: `compute_totals(items, balance=0.0)` now returns cost,
-  revenue, profit, remaining, final_balance, avg_margin, best.
-- `format_markdown` renders per-item table + **Summary** (Balance, Cost,
-  Revenue, Profit, Remaining, Final balance, Avg margin, Best item).
-- `plugin.py`: added `Field("Balance", type="number", default=0)` + `_read_number`
-  helper; wired into Calculate and Save; results stay in BottomSheet, save→`me.id`.
-- Formulas: remaining=balance−cost, profit=revenue−cost, final=balance+profit.
-- `tests/test_carsi_calc.py`: 10 tests, all passing; both modules compile.
+- `carsi.plugin` built (zip: plugin.py + carsi_calc.py), committed at repo root.
+  sha256 `7e2b03474c0932fa532e63c27d4869d7e99d2a88426d7d1ffdcff87c7623f43a`, 2965 B.
+- `extera-plugins.json` catalog committed (id/name/version/file/sha256/size).
+- Release v1.0.0 created:
+  https://github.com/Nanashi-arsi/extera-carsi/releases/tag/v1.0.0 (id 498847536).
+- Asset upload BLOCKED: `uploads.github.com` egress-blocked (EOF, 4x);
+  `api.github.com` POST /releases/{id}/assets returns 404. Asset file ready in repo.
+- PR #1 open on branch `arena/63762f53-extera-carsi`.
 
 ## Open questions
-- Exact exteragram SDK Field/Card API signatures still unverified (no SDK locally).
+- Need a network path to uploads.github.com to attach the asset to the release.
 
 ## Next step
-- Commit + push balance feature to PR #1 branch.
+- Attach carsi.plugin to Release v1.0.0 from a host that can reach uploads.github.com.
