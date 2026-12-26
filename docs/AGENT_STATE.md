@@ -1,10 +1,10 @@
 # AGENT_STATE
 
 ## Phase
-- CArsi exteraGram plugin implemented; tests passing; PR pending.
+- CArsi exteraGram plugin implemented; tests passing; PR #1 open.
 
 ## Last commit
-- `d38a3c1` docs: initialize AGENT_STATE contract tracking (pre-task).
+- `77539ee` chore: ignore Python cache artifacts (on PR branch).
 
 ## Known facts
 - Branch `arena/63762f53-extera-carsi` active, from `main` (`b84cf6b`).
