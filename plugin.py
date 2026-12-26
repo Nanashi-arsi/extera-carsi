@@ -28,6 +28,19 @@ SDK_VERSION = ">=1.4.4.3"
 APP_VERSION = ">=12.5.1"
 
 
+def _read_number(field, default: float = 0.0) -> float:
+    """Read a numeric value from an exteragram-alib Field defensively."""
+    for attr in ("value", "text"):
+        val = getattr(field, attr, None)
+        if val is None or val == "":
+            continue
+        try:
+            return float(val)
+        except (TypeError, ValueError):
+            continue
+    return default
+
+
 @register(
     id=PLUGIN_ID,
     name=PLUGIN_NAME,
@@ -80,22 +93,28 @@ class CArsi(Plugin):
             placeholder="Name: buy 400, sell 800, qty 10",
             text=text or "",
         )
+        balance_field = Field("Balance", type="number", default=0)
         card = Card()
 
         def on_calculate():
             items = parse_input(field.text or "")
-            card.set_markdown(format_markdown(items, compute_totals(items)))
+            balance = _read_number(balance_field)
+            card.set_markdown(format_markdown(items, compute_totals(items, balance)))
             state.show(card)
 
         def on_save():
             items = parse_input(field.text or "")
             if not items:
                 return
-            event.send_message(me.id, format_markdown(items, compute_totals(items)))
+            balance = _read_number(balance_field)
+            event.send_message(
+                me.id, format_markdown(items, compute_totals(items, balance))
+            )
 
         content = VBox(
             Header(PLUGIN_NAME),
             field,
+            balance_field,
             Button("Calculate", on_click=on_calculate),
             Button("Save to Saved Messages", on_click=on_save),
             card,

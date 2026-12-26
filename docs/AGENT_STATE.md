@@ -1,24 +1,24 @@
 # AGENT_STATE
 
 ## Phase
-- CArsi exteraGram plugin implemented; tests passing; PR #1 open.
+- CArsi plugin v2: Balance input added; PR #1 open (branch active).
 
 ## Last commit
-- `77539ee` chore: ignore Python cache artifacts (on PR branch).
+- `5d069ab` docs: update AGENT_STATE for CArsi plugin completion.
 
 ## Known facts
-- Branch `arena/63762f53-extera-carsi` active, from `main` (`b84cf6b`).
-- Plugin metadata: id `carsi`, name `CArsi`, author `Nanashi-Arsi`, v `1.0.0`,
-  sdk `>=1.4.4.3`, app `>=12.5.1`.
-- `plugin.py`: SDK wiring — `on_send_message_hook` (HookStrategy.CANCEL),
-  `MenuItemType.CHAT_ACTION_MENU` "CArsi", BottomSheet UI via exteragram-alib.
-- `carsi_calc.py`: pure Python calc (parse, totals, Markdown); no SDK/network.
-- Command default `.table`, stored in config, editable via Settings "Command".
-- Results only in BottomSheet; "Save to Saved Messages" targets `me.id` only.
-- `tests/test_carsi_calc.py`: 8 tests, all passing; both modules compile.
+- Branch `arena/63762f53-extera-carsi` active, from `main` (`b84cf6b`); PR #1 open.
+- `carsi_calc.py`: `compute_totals(items, balance=0.0)` now returns cost,
+  revenue, profit, remaining, final_balance, avg_margin, best.
+- `format_markdown` renders per-item table + **Summary** (Balance, Cost,
+  Revenue, Profit, Remaining, Final balance, Avg margin, Best item).
+- `plugin.py`: added `Field("Balance", type="number", default=0)` + `_read_number`
+  helper; wired into Calculate and Save; results stay in BottomSheet, save→`me.id`.
+- Formulas: remaining=balance−cost, profit=revenue−cost, final=balance+profit.
+- `tests/test_carsi_calc.py`: 10 tests, all passing; both modules compile.
 
 ## Open questions
-- Exact exteragram SDK import paths/signatures unverified (SDK not in sandbox).
+- Exact exteragram SDK Field/Card API signatures still unverified (no SDK locally).
 
 ## Next step
-- Commit, push, open PR against `Nanashi-arsi/extera-carsi` main.
+- Commit + push balance feature to PR #1 branch.

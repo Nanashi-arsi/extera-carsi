@@ -41,16 +41,38 @@ class TotalsTest(unittest.TestCase):
             "Name: buy 400, sell 800, qty 10\nItemB: buy 100, sell 150, qty 4"
         )
 
-    def test_totals(self):
+    def test_totals_no_balance(self):
         t = compute_totals(self.items)
-        self.assertAlmostEqual(t["total_profit"], 4200.0)
-        # (50.0 + 33.333...) / 2
+        self.assertEqual(t["total_cost"], 4400.0)
+        self.assertEqual(t["total_revenue"], 8600.0)
+        self.assertEqual(t["total_profit"], 4200.0)
+        self.assertEqual(t["remaining"], -4400.0)
+        self.assertEqual(t["final_balance"], 4200.0)
         self.assertAlmostEqual(t["avg_margin"], 41.666666, places=4)
         self.assertEqual(t["best"].name, "Name")
 
+    def test_totals_with_balance(self):
+        t = compute_totals(self.items, balance=2000.0)
+        self.assertEqual(t["balance"], 2000.0)
+        self.assertEqual(t["total_cost"], 4400.0)
+        self.assertEqual(t["total_revenue"], 8600.0)
+        self.assertEqual(t["total_profit"], 4200.0)
+        self.assertEqual(t["remaining"], -2400.0)  # 2000 - 4400
+        self.assertEqual(t["final_balance"], 6200.0)  # 2000 + 4200
+
+    def test_totals_example_balance(self):
+        items = parse_input("Name: buy 400, sell 800, qty 10")
+        t = compute_totals(items, balance=1000.0)
+        self.assertEqual(t["remaining"], -3000.0)
+        self.assertEqual(t["final_balance"], 5000.0)
+
     def test_empty_totals(self):
-        t = compute_totals([])
+        t = compute_totals([], balance=500.0)
+        self.assertEqual(t["balance"], 500.0)
+        self.assertEqual(t["total_cost"], 0.0)
         self.assertEqual(t["total_profit"], 0.0)
+        self.assertEqual(t["remaining"], 500.0)
+        self.assertEqual(t["final_balance"], 500.0)
         self.assertEqual(t["avg_margin"], 0.0)
         self.assertIsNone(t["best"])
 
@@ -58,10 +80,16 @@ class TotalsTest(unittest.TestCase):
 class FormatTest(unittest.TestCase):
     def test_markdown_contents(self):
         items = parse_input("Name: buy 400, sell 800, qty 10")
-        md = format_markdown(items, compute_totals(items))
+        md = format_markdown(items, compute_totals(items, balance=1000.0))
         self.assertIn("Item | Buy | Sell | Qty | Cost | Revenue | Profit | Margin", md)
         self.assertIn("| Name |", md)
-        self.assertIn("Sum profit: `4000.00`", md)
+        self.assertIn("**Summary**", md)
+        self.assertIn("Balance: `1000.00`", md)
+        self.assertIn("Cost: `4000.00`", md)
+        self.assertIn("Revenue: `8000.00`", md)
+        self.assertIn("Profit: `4000.00`", md)
+        self.assertIn("Remaining: `-3000.00`", md)
+        self.assertIn("Final balance: `5000.00`", md)
         self.assertIn("Avg margin: `50.00%`", md)
         self.assertIn("Best item: **Name**", md)
 

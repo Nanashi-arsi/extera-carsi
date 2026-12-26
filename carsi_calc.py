@@ -54,18 +54,45 @@ def parse_input(text: str) -> list[Item]:
     return items
 
 
-def compute_totals(items: list[Item]) -> dict:
-    """Sum profit, average margin, and best (highest-profit) item."""
+def compute_totals(items: list[Item], balance: float = 0.0) -> dict:
+    """Aggregate items with balance-derived metrics.
+
+    remaining  = balance - totalCost
+    profit     = totalRevenue - totalCost
+    final_bal  = balance + profit
+    """
+    total_cost = sum(i.cost for i in items)
+    total_revenue = sum(i.revenue for i in items)
+    total_profit = total_revenue - total_cost
     if not items:
-        return {"total_profit": 0.0, "avg_margin": 0.0, "best": None}
-    total_profit = sum(i.profit for i in items)
+        return {
+            "balance": balance,
+            "total_cost": 0.0,
+            "total_revenue": 0.0,
+            "total_profit": 0.0,
+            "remaining": balance,
+            "final_balance": balance,
+            "avg_margin": 0.0,
+            "best": None,
+        }
     avg_margin = sum(i.margin for i in items) / len(items)
     best = max(items, key=lambda i: i.profit)
-    return {"total_profit": total_profit, "avg_margin": avg_margin, "best": best}
+    remaining = balance - total_cost
+    final_balance = balance + total_profit
+    return {
+        "balance": balance,
+        "total_cost": total_cost,
+        "total_revenue": total_revenue,
+        "total_profit": total_profit,
+        "remaining": remaining,
+        "final_balance": final_balance,
+        "avg_margin": avg_margin,
+        "best": best,
+    }
 
 
 def format_markdown(items: list[Item], totals: dict) -> str:
-    """Render the Markdown table plus totals for the BottomSheet Card."""
+    """Render the per-item table plus a balance summary for the BottomSheet."""
     if not items:
         return "_No valid items parsed. Use: Name: buy 400, sell 800, qty 10_"
     lines = [
@@ -80,8 +107,13 @@ def format_markdown(items: list[Item], totals: dict) -> str:
     best = totals["best"]
     lines += [
         "",
-        "**Totals**",
-        f"- Sum profit: `{totals['total_profit']:.2f}`",
+        "**Summary**",
+        f"- Balance: `{totals['balance']:.2f}`",
+        f"- Cost: `{totals['total_cost']:.2f}`",
+        f"- Revenue: `{totals['total_revenue']:.2f}`",
+        f"- Profit: `{totals['total_profit']:.2f}`",
+        f"- Remaining: `{totals['remaining']:.2f}`",
+        f"- Final balance: `{totals['final_balance']:.2f}`",
         f"- Avg margin: `{totals['avg_margin']:.2f}%`",
         f"- Best item: **{best.name}** (`{best.profit:.2f}`)",
     ]
