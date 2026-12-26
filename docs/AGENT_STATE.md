@@ -1,23 +1,24 @@
 # AGENT_STATE
 
 ## Phase
-- Greenfield init: contract established, no product work started.
+- CArsi exteraGram plugin implemented; tests passing; PR pending.
 
 ## Last commit
-- `b84cf6b` Initial commit (branch `arena/63762f53-extera-carsi`, from `main`).
+- `d38a3c1` docs: initialize AGENT_STATE contract tracking (pre-task).
 
 ## Known facts
-- Repo contains only `README.md` ("# extera-carsi"); no source, tests, or tooling.
-- No `docs/AGENT_STATE.md` existed; this file is newly created to satisfy the contract.
-- Working tree was clean at session start.
-- Branch `arena/63762f53-extera-carsi` is active and is the only working branch.
-- No connected apps are available for this conversation.
-- No task/requirements beyond the token-efficient contract have been provided.
+- Branch `arena/63762f53-extera-carsi` active, from `main` (`b84cf6b`).
+- Plugin metadata: id `carsi`, name `CArsi`, author `Nanashi-Arsi`, v `1.0.0`,
+  sdk `>=1.4.4.3`, app `>=12.5.1`.
+- `plugin.py`: SDK wiring — `on_send_message_hook` (HookStrategy.CANCEL),
+  `MenuItemType.CHAT_ACTION_MENU` "CArsi", BottomSheet UI via exteragram-alib.
+- `carsi_calc.py`: pure Python calc (parse, totals, Markdown); no SDK/network.
+- Command default `.table`, stored in config, editable via Settings "Command".
+- Results only in BottomSheet; "Save to Saved Messages" targets `me.id` only.
+- `tests/test_carsi_calc.py`: 8 tests, all passing; both modules compile.
 
 ## Open questions
-- What is the intended product/domain of `extera-carsi`?
-- Language, framework, and target runtime not yet chosen.
-- No acceptance criteria or test setup defined.
+- Exact exteragram SDK import paths/signatures unverified (SDK not in sandbox).
 
 ## Next step
-- Await user-specified task; on receipt, read this file first, then locate symbols with rg and work in small ±30-line reads.
+- Commit, push, open PR against `Nanashi-arsi/extera-carsi` main.
