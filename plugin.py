@@ -35,19 +35,12 @@ def _to_float(value, default: float = 0.0) -> float:
 class CArsi(BasePlugin):
     """Calculator for resellers, driven by ui.* dialogs."""
 
-    def __init__(self, context, *args, **kwargs):
-        # exteraGram may pass context at construction; defer setup to init().
-        self.init(context, *args, **kwargs)
-
-    def init(self, context, *args, **kwargs):
-        super().__init__(context, *args, **kwargs)
-        self.command = self.config.get(COMMAND_KEY, DEFAULT_COMMAND)
+    command = DEFAULT_COMMAND
 
     # ---- SDK lifecycle: register hook + menu ----
     def on_plugin_load(self):
-        self.add_on_send_message_hook(
-            self.on_send_message, strategy=HookStrategy.CANCEL
-        )
+        self.command = self.config.get(COMMAND_KEY, DEFAULT_COMMAND)
+        self.add_on_send_message_hook()
         self.add_chat_action_menu_item(PLUGIN_NAME, self.chat_action)
 
     # ---- Settings: configurable command ----
