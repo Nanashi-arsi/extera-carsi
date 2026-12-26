@@ -1,23 +1,24 @@
 # AGENT_STATE
 
 ## Phase
-- CArsi v1.0.0: alib removed; dunder __requirements__ fixed; ui.* dialogs.
+- CArsi v1.0.0: init(context) lifecycle fix added; .plugin rebuilt.
 
 ## Last commit
-- `a074909` fix: use real exteraGram SDK imports (base_plugin/ui.settings/alib).
+- `2e130e9` fix: remove alib dep, use ui.* dialogs, fix __requirements__ dunder.
 
 ## Known facts
-- Metadata dunder fixed: `__requirements__ = []` (was bare `requirements`).
-- alib dependency removed (ModuleNotFoundError: alib). UI now uses `ui.input`
-  / `ui.alert` / `ui.confirm`; settings via `ui.settings` (Header/Input/Text).
-- No `exteragram.*`/`alib` imports. `CArsi(BasePlugin)`, hook in `on_plugin_load`.
+- Fixed TypeError: `CArsi.init()` missing context. `__init__(context, *args, **kwargs)`
+  delegates to `init(context, *args, **kwargs)`, which calls `super().__init__(...)`
+  and loads the configured command.
+- No `exteragram.*`/`alib` imports. `CArsi(BasePlugin)`; hook in `on_plugin_load`.
+- `__requirements__ = []` dunder; UI via `ui.input`/`ui.alert`/`ui.confirm`.
 - Calculator logic + tests unchanged (10 pass). `carsi.plugin` compiles, UTF-8.
-- New sha256 `53e1b8a631d301c593c930d6db50bc22446eb7fe88f0bd7753264916a35d665b`, 7617 B.
+- New sha256 `30c91a1c20d6a5b4ed41d8869481a0b8014a28067a08c4da5dce6feda8978080`, 7820 B.
 - `extera-plugins.json` updated. Release v1.0.0 exists; asset not attached
   (uploads.github.com egress-blocked). PR #1 open.
 
 ## Open questions
-- ui.* dialog signatures (`ui.input`/`ui.alert`/`ui.confirm`) assumed — verify.
+- ExteraGram `init`/`__init__` lifecycle and ui.* signatures still assumed.
 
 ## Next step
 - Commit + push; attach corrected .plugin to Release v1.0.0 from unblocked host.
