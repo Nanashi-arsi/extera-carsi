@@ -1,14 +1,18 @@
-"""CArsi — BottomSheet calculator for resellers.
+"""CArsi — calculator for resellers.
 
 exteraGram Plugin SDK plugin (Python 3.11). No network; no numpy/pandas.
-Results are shown only inside the BottomSheet and never sent to the chat,
+Results are shown via standard ui.* dialogs and never sent to the chat,
 except an explicit "Save to Saved Messages" action that targets me.id.
+No alib dependency.
 """
+import ui
+
 from base_plugin import BasePlugin, HookResult, HookStrategy
 from ui.settings import Header, Input, Text
-from alib import Button, Card, Field, State, VBox, show_bottom_sheet
 
-requirements = ["exteragram-alib"]
+from carsi_calc import compute_totals, format_markdown, parse_input
+
+__requirements__ = []
 
 DEFAULT_COMMAND = ".table"
 COMMAND_KEY = "command"
@@ -20,21 +24,16 @@ SDK_VERSION = ">=1.4.4.3"
 APP_VERSION = ">=12.5.1"
 
 
-def _read_number(field, default: float = 0.0) -> float:
-    """Read a numeric value from an alib Field defensively."""
-    for attr in ("value", "text"):
-        val = getattr(field, attr, None)
-        if val is None or val == "":
-            continue
-        try:
-            return float(val)
-        except (TypeError, ValueError):
-            continue
-    return default
+def _to_float(value, default: float = 0.0) -> float:
+    """Coerce a dialog input string to float, falling back to default."""
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
 
 
 class CArsi(BasePlugin):
-    """BottomSheet calculator for resellers."""
+    """Calculator for resellers, driven by ui.* dialogs."""
 
     def __init__(self, context):
         super().__init__(context)
@@ -60,52 +59,46 @@ class CArsi(BasePlugin):
             self.command = value.strip()
             self.config.set(COMMAND_KEY, self.command)
 
-    # ---- Hook: cancel configured command, open BottomSheet ----
+    # ---- Hook: cancel configured command, open calculator ----
     def on_send_message(self, event):
         text = (event.message.text or "").strip()
         if text.startswith(self.command):
-            self._open_sheet(event, text[len(self.command):].strip())
+            self._open_calculator(event, text[len(self.command):].strip())
             return HookResult.CANCEL
         return HookResult.CONTINUE
 
     # ---- Menu: chat action menu item ----
     def chat_action(self, event):
-        self._open_sheet(event, "")
+        self._open_calculator(event, "")
 
-    # ---- BottomSheet UI ----
-    def _open_sheet(self, event, text):
-        state = State()
-        field = Field(
+    # ---- Dialog-based calculator (no alib) ----
+    def _open_calculator(self, event, text):
+        """Collect items via a multiline input dialog."""
+        ui.input(
+            PLUGIN_NAME + " — Items",
+            text or "",
             multiline=True,
-            placeholder="Name: buy 400, sell 800, qty 10",
-            text=text or "",
+            on_submit=lambda items_text: self._ask_balance(event, items_text),
         )
-        balance_field = Field("Balance", type="number", default=0)
-        card = Card()
 
-        def on_calculate():
-            items = parse_input(field.text or "")
-            balance = _read_number(balance_field)
-            card.set_markdown(format_markdown(items, compute_totals(items, balance)))
-            state.show(card)
-
-        def on_save():
-            items = parse_input(field.text or "")
-            if not items:
-                return
-            balance = _read_number(balance_field)
-            event.send_message(
-                event.me.id, format_markdown(items, compute_totals(items, balance))
-            )
-
-        content = VBox(
-            Header(PLUGIN_NAME),
-            Text("Name: buy 400, sell 800, qty 10"),
-            field,
-            balance_field,
-            Button("Calculate", on_click=on_calculate),
-            Button("Save to Saved Messages", on_click=on_save),
-            card,
-            state,
+    def _ask_balance(self, event, items_text):
+        """Collect the starting balance via a number input dialog."""
+        ui.input(
+            PLUGIN_NAME + " — Balance",
+            "0",
+            multiline=False,
+            on_submit=lambda bal: self._show_result(event, items_text, bal),
         )
-        show_bottom_sheet(event, content)
+
+    def _show_result(self, event, items_text, balance_text):
+        """Compute and show the result; offer to save to Saved Messages."""
+        balance = _to_float(balance_text)
+        items = parse_input(items_text or "")
+        body = format_markdown(items, compute_totals(items, balance))
+
+        ui.alert(PLUGIN_NAME + " — Result", body)
+
+        def save():
+            event.send_message(event.me.id, body)
+
+        ui.confirm(PLUGIN_NAME, "Save result to Saved Messages?", on_confirm=save)
