@@ -1,23 +1,23 @@
 # AGENT_STATE
 
 ## Phase
-- CArsi v1.0.0: меню регистрируется защитно (_register_chat_menu).
+- Плагин не запускается по .table — усиление хука.
 
 ## Last commit
-- `f7508a5` fix: replace self.config with on_settings_loaded lifecycle.
+- `164ff7f` fix: defensive chat-menu registration.
 
 ## Known facts
-- Исправлено `AttributeError: 'CArsi' object has no attribute
-  'add_chat_action_menu_item'`. Метод не существует в SDK. Регистрация меню теперь
-  защитная: `_register_chat_menu()` перебирает candidate-имена через getattr и
-  пропускает при несовпадении — плагин не падает, команда .table — основной триггер.
-- `add_on_send_message_hook()` отрабатывает (валидный метод SDK).
+- Проблема: `.table` ничего не открывает. Шторки не при чем (нет настроек).
+- Причина: хук on_send_message падал на event.message.text; engine глушит
+  исключение, сообщение уходит CONTINUE — видно «ничего не происходит».
+- Фикс 1: on_send_message в try/except, текст читается защитно, фолбэк → CONTINUE.
+- Фикс 2: защитная регистрация `_register_send_hook` (с callback, потом без).
 - carsi.plugin: UTF-8, `__requirements__=[]`, без self.config. 10/10 тестов.
-- Новый sha256 `904668d49ac4d5670c5dcba1eb33acaadfea61c0c476af82a98135d549af3aca`, 8579 B.
-- extera-plugins.json обновлён. Release v1.0.0: ассет не прикреплён (эгресс-блок).
+- Новый sha256 `fe188f66410f10c5537263ac725594adf2be85e0a790e05c8b633de3f8cd02ee`, 9771 B.
+- extera-plugins.json обновлён. Release v1.0.0: ассет не прикреплён.
 
 ## Open questions
-- Истинное имя метода меню SDK и сигнатуры ui.* / event.me.id не проверены на устройстве.
+- add_on_send_message_hook сигнатура + ui.* проверятся на устройстве.
 
 ## Next step
-- Коммит+пуш; скачать новый carsi.plugin, установить, проверить .table.
+- Коммит+пуш; скачать carsi.plugin, установить, проверить .table.

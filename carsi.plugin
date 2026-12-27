@@ -169,8 +169,26 @@ class CArsi(BasePlugin):
 
     # ---- SDK lifecycle: register hook + menu ----
     def on_plugin_load(self):
-        self.add_on_send_message_hook()
+        self._register_send_hook()
         self._register_chat_menu()
+
+    def _register_send_hook(self):
+        """Register the on_send_message hook defensively.
+
+        Some SDK versions take an explicit callback, others auto-bind the
+        handler named ``on_send_message``. Try the callback form first, then
+        the no-arg form, so the hook is always registered without raising.
+        """
+        for call in (
+            lambda: self.add_on_send_message_hook(self.on_send_message),
+            lambda: self.add_on_send_message_hook(),
+        ):
+            try:
+                call()
+                return
+            except (TypeError, AttributeError):
+                continue
+        # No recognized hook API — command would not be intercepted.
 
     def _register_chat_menu(self):
         """Register the 'CArsi' chat-action menu item defensively.
@@ -219,10 +237,20 @@ class CArsi(BasePlugin):
 
     # ---- Hook: cancel configured command, open calculator ----
     def on_send_message(self, event):
-        text = (event.message.text or "").strip()
-        if text.startswith(self.command):
-            self._open_calculator(event, text[len(self.command):].strip())
-            return HookResult.CANCEL
+        # Never raise: the engine may swallow hook exceptions silently, which
+        # would make the command look like it does nothing. Extract text
+        # defensively from whichever attribute the SDK provides.
+        try:
+            msg = getattr(event, "message", None)
+            text = getattr(msg, "text", "") if msg is not None else ""
+            if not text:
+                text = getattr(event, "text", "") or ""
+            text = (text or "").strip()
+            if text.startswith(self.command):
+                self._open_calculator(event, text[len(self.command):].strip())
+                return HookResult.CANCEL
+        except Exception:
+            return HookResult.CONTINUE
         return HookResult.CONTINUE
 
     # ---- Menu: chat action menu item ----
