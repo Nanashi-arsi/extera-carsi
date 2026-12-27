@@ -169,11 +169,18 @@ class CArsi(BasePlugin):
 
     # ---- SDK lifecycle: register hook + menu ----
     def on_plugin_load(self):
-        self.command = self.config.get(COMMAND_KEY, DEFAULT_COMMAND)
         self.add_on_send_message_hook()
         self.add_chat_action_menu_item(PLUGIN_NAME, self.chat_action)
 
     # ---- Settings: configurable command ----
+    def on_settings_loaded(self, settings=None):
+        # Settings arrive as a dict (from config/settings.json); load command.
+        get = getattr(settings, "get", None)
+        if callable(get):
+            self.command = get(COMMAND_KEY, DEFAULT_COMMAND)
+        else:
+            self.command = DEFAULT_COMMAND
+
     def get_settings(self):
         return [
             Header(PLUGIN_NAME),
@@ -184,7 +191,6 @@ class CArsi(BasePlugin):
     def on_settings_changed(self, key, value):
         if key == COMMAND_KEY and value:
             self.command = value.strip()
-            self.config.set(COMMAND_KEY, self.command)
 
     # ---- Hook: cancel configured command, open calculator ----
     def on_send_message(self, event):
