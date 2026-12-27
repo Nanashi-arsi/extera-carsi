@@ -101,6 +101,7 @@ class CArsi(BasePlugin):
         text = message.strip()
         if not text.startswith(self.command):
             return HookResult()
+        self._log("CArsi: command intercepted, opening calculator")
         # Remember the account so later steps (save) act on the right one.
         self._account = account
         self._open_calculator(text[len(self.command):].strip())
@@ -113,13 +114,52 @@ class CArsi(BasePlugin):
         self._account = account
         self._open_calculator("")
 
+    # ---- Logging helper (writes to logcat tag plugin.carsi) ----
+    def _log(self, msg):
+        try:
+            self.logger.info(msg)
+        except Exception:
+            pass
+
     # ---- Dialog-based calculator (no alib) ----
     def _activity(self):
         """Return a valid Android Activity for dialog construction."""
-        from client_utils import get_last_fragment
+        try:
+            from client_utils import get_last_fragment
 
-        fragment = get_last_fragment()
-        return fragment.getParentActivity() if fragment else None
+            fragment = get_last_fragment()
+            activity = fragment.getParentActivity() if fragment else None
+            if not activity:
+                self._log("CArsi: get_last_fragment/getParentActivity returned None")
+            return activity
+        except Exception as exc:
+            self._log("CArsi: activity error: %s" % exc)
+            return None
+
+    def _notify_error(self, msg):
+        """Show a short bottom notification as a fallback when no dialog fits."""
+        try:
+            from android_utils import run_on_ui_thread
+            from ui.bulletin import BulletinHelper
+
+            def _show():
+                BulletinHelper.show_error(msg)
+
+            run_on_ui_thread(_show)
+        except Exception:
+            pass
+
+    def _run_on_ui(self, fn):
+        """Run fn on the Android UI thread, falling back to a direct call."""
+        try:
+            from android_utils import run_on_ui_thread
+
+            run_on_ui_thread(fn)
+        except Exception:
+            try:
+                fn()
+            except Exception as exc:
+                self._log("CArsi: ui callback error: %s" % exc)
 
     def _open_calculator(self, text):
         """Collect items via a multiline input dialog."""
@@ -129,35 +169,41 @@ class CArsi(BasePlugin):
         from ui.alert import AlertDialogBuilder
 
         def _show():
-            activity = self._activity()
-            if not activity:
-                return
-            layout = LinearLayout(activity)
-            layout.setOrientation(LinearLayout.VERTICAL)
-            pad = AndroidUtilities.dp(16)
-            layout.setPadding(pad, pad // 2, pad, 0)
-
-            field = EditText(activity)
-            field.setHint("Name: buy 400, sell 800, qty 10")
-            field.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16)
-            field.setSingleLine(False)
             try:
-                field.setMinLines(3)
-            except Exception:
-                pass
-            if text:
-                field.setText(text)
-            layout.addView(field, LinearLayout.LayoutParams(-1, -2))
+                activity = self._activity()
+                if not activity:
+                    self._notify_error("CArsi: no active chat to open")
+                    return
+                layout = LinearLayout(activity)
+                layout.setOrientation(LinearLayout.VERTICAL)
+                pad = AndroidUtilities.dp(16)
+                layout.setPadding(pad, pad // 2, pad, 0)
 
-            builder = AlertDialogBuilder(activity)
-            builder.set_title(PLUGIN_NAME + " — Items")
-            builder.set_view(layout)
-            builder.set_positive_button(
-                "OK",
-                lambda d, _: (self._ask_balance(field.getText().strip()), d.dismiss()),
-            )
-            builder.set_negative_button(lambda d, _: d.dismiss())
-            builder.show()
+                field = EditText(activity)
+                field.setHint("Name: buy 400, sell 800, qty 10")
+                field.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16)
+                field.setSingleLine(False)
+                try:
+                    field.setMinLines(3)
+                except Exception:
+                    pass
+                if text:
+                    field.setText(text)
+                layout.addView(field, LinearLayout.LayoutParams(-1, -2))
+
+                builder = AlertDialogBuilder(activity)
+                builder.set_title(PLUGIN_NAME + " — Items")
+                builder.set_view(layout)
+                builder.set_positive_button(
+                    "OK",
+                    lambda d, _: (self._ask_balance(field.getText().strip()), d.dismiss()),
+                )
+                builder.set_negative_button(lambda d, _: d.dismiss())
+                builder.show()
+                self._log("CArsi: Items dialog shown")
+            except Exception as exc:
+                self._log("CArsi: open_calculator error: %s" % exc)
+                self._notify_error("CArsi error: %s" % exc)
 
         self._run_on_ui(_show)
 
@@ -169,29 +215,33 @@ class CArsi(BasePlugin):
         from ui.alert import AlertDialogBuilder
 
         def _show():
-            activity = self._activity()
-            if not activity:
-                return
-            layout = LinearLayout(activity)
-            layout.setOrientation(LinearLayout.VERTICAL)
-            pad = AndroidUtilities.dp(16)
-            layout.setPadding(pad, pad // 2, pad, 0)
+            try:
+                activity = self._activity()
+                if not activity:
+                    return
+                layout = LinearLayout(activity)
+                layout.setOrientation(LinearLayout.VERTICAL)
+                pad = AndroidUtilities.dp(16)
+                layout.setPadding(pad, pad // 2, pad, 0)
 
-            field = EditText(activity)
-            field.setHint("Starting balance")
-            field.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16)
-            field.setText("0")
-            layout.addView(field, LinearLayout.LayoutParams(-1, -2))
+                field = EditText(activity)
+                field.setHint("Starting balance")
+                field.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16)
+                field.setText("0")
+                layout.addView(field, LinearLayout.LayoutParams(-1, -2))
 
-            builder = AlertDialogBuilder(activity)
-            builder.set_title(PLUGIN_NAME + " — Balance")
-            builder.set_view(layout)
-            builder.set_positive_button(
-                "Calculate",
-                lambda d, _: (self._show_result(items_text, field.getText().strip()), d.dismiss()),
-            )
-            builder.set_negative_button(lambda d, _: d.dismiss())
-            builder.show()
+                builder = AlertDialogBuilder(activity)
+                builder.set_title(PLUGIN_NAME + " — Balance")
+                builder.set_view(layout)
+                builder.set_positive_button(
+                    "Calculate",
+                    lambda d, _: (self._show_result(items_text, field.getText().strip()), d.dismiss()),
+                )
+                builder.set_negative_button(lambda d, _: d.dismiss())
+                builder.show()
+                self._log("CArsi: Balance dialog shown")
+            except Exception as exc:
+                self._log("CArsi: ask_balance error: %s" % exc)
 
         self._run_on_ui(_show)
 
@@ -204,18 +254,22 @@ class CArsi(BasePlugin):
         body = format_markdown(items, compute_totals(items, balance))
 
         def _show():
-            activity = self._activity()
-            if not activity:
-                return
-            builder = AlertDialogBuilder(activity)
-            builder.set_title(PLUGIN_NAME + " — Result")
-            builder.set_message(body)
-            builder.set_positive_button(
-                "Save",
-                lambda d, _: (self._save_result(body), d.dismiss()),
-            )
-            builder.set_negative_button("Close", lambda d, _: d.dismiss())
-            builder.show()
+            try:
+                activity = self._activity()
+                if not activity:
+                    return
+                builder = AlertDialogBuilder(activity)
+                builder.set_title(PLUGIN_NAME + " — Result")
+                builder.set_message(body)
+                builder.set_positive_button(
+                    "Save",
+                    lambda d, _: (self._save_result(body), d.dismiss()),
+                )
+                builder.set_negative_button("Close", lambda d, _: d.dismiss())
+                builder.show()
+                self._log("CArsi: Result dialog shown")
+            except Exception as exc:
+                self._log("CArsi: show_result error: %s" % exc)
 
         self._run_on_ui(_show)
 
@@ -225,17 +279,6 @@ class CArsi(BasePlugin):
             client = self.client(self._account)
             me = client.get_user_config().getCurrentUser()
             client.send_text(me.id, body)
+            self._log("CArsi: result saved to Saved Messages")
         except Exception as exc:
-            try:
-                self.logger.error("CArsi save failed: %s", exc)
-            except Exception:
-                pass
-
-    def _run_on_ui(self, fn):
-        """Run fn on the Android UI thread, falling back to a direct call."""
-        try:
-            from android_utils import run_on_ui_thread
-
-            run_on_ui_thread(fn)
-        except Exception:
-            fn()
+            self._log("CArsi: save failed: %s" % exc)
