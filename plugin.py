@@ -116,8 +116,23 @@ class CArsi(BasePlugin):
 
     # ---- Logging helper (writes to logcat tag plugin.carsi) ----
     def _log(self, msg):
+        """Write to logcat via every available channel so the line is never lost."""
         try:
             self.logger.info(msg)
+            return
+        except Exception:
+            pass
+        try:
+            from android.util import Log
+
+            Log.i("plugin.carsi", str(msg))
+            return
+        except Exception:
+            pass
+        try:
+            from android_utils import log
+
+            log("[CArsi] " + str(msg))
         except Exception:
             pass
 
