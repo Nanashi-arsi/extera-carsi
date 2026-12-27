@@ -40,7 +40,32 @@ class CArsi(BasePlugin):
     # ---- SDK lifecycle: register hook + menu ----
     def on_plugin_load(self):
         self.add_on_send_message_hook()
-        self.add_chat_action_menu_item(PLUGIN_NAME, self.chat_action)
+        self._register_chat_menu()
+
+    def _register_chat_menu(self):
+        """Register the 'CArsi' chat-action menu item defensively.
+
+        The menu API name varies across SDK versions; try known names and
+        skip gracefully so a mismatch never breaks plugin load (the command
+        hook remains the primary trigger).
+        """
+        candidates = (
+            "add_chat_action_menu_item",
+            "add_chat_menu_item",
+            "add_action_menu_item",
+            "add_menu_item",
+            "register_chat_action_menu_item",
+            "register_menu_item",
+        )
+        for name in candidates:
+            fn = getattr(self, name, None)
+            if callable(fn):
+                try:
+                    fn(PLUGIN_NAME, self.chat_action)
+                    return
+                except (TypeError, AttributeError):
+                    continue
+        # No recognized menu API — command hook still works.
 
     # ---- Settings: configurable command ----
     def on_settings_loaded(self, settings=None):

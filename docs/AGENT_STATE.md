@@ -1,23 +1,23 @@
 # AGENT_STATE
 
 ## Phase
-- CArsi v1.0.0: убран self.config; настройки через on_settings_loaded.
+- CArsi v1.0.0: меню регистрируется защитно (_register_chat_menu).
 
 ## Last commit
-- `ffaa8de` docs: update state after release notes edit and asset-attach attempt.
+- `f7508a5` fix: replace self.config with on_settings_loaded lifecycle.
 
 ## Known facts
-- Исправлено `AttributeError: 'CArsi' object has no attribute 'config'` — в реальном
-  SDK нет self.config. Настройки через lifecycle `on_settings_loaded(settings)`
-  (dict из config/settings.json); `on_settings_changed` обновляет self.command.
-- `on_plugin_load`: только add_on_send_message_hook() + add_chat_action_menu_item.
+- Исправлено `AttributeError: 'CArsi' object has no attribute
+  'add_chat_action_menu_item'`. Метод не существует в SDK. Регистрация меню теперь
+  защитная: `_register_chat_menu()` перебирает candidate-имена через getattr и
+  пропускает при несовпадении — плагин не падает, команда .table — основной триггер.
+- `add_on_send_message_hook()` отрабатывает (валидный метод SDK).
 - carsi.plugin: UTF-8, `__requirements__=[]`, без self.config. 10/10 тестов.
-- Новый sha256 `a2030bad23d6b3a72e8413f47bd08dbc66dc732debd8872fca6f4c05afccec42`, 7702 B.
+- Новый sha256 `904668d49ac4d5670c5dcba1eb33acaadfea61c0c476af82a98135d549af3aca`, 8579 B.
 - extera-plugins.json обновлён. Release v1.0.0: ассет не прикреплён (эгресс-блок).
 
 ## Open questions
-- Persist-ли настройки автоматически в on_settings_changed (или нужен save);
-  сигнатуры ui.* и event.me.id всё ещё не проверены на устройстве.
+- Истинное имя метода меню SDK и сигнатуры ui.* / event.me.id не проверены на устройстве.
 
 ## Next step
 - Коммит+пуш; скачать новый carsi.plugin, установить, проверить .table.
