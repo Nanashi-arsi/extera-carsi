@@ -1,23 +1,25 @@
 # AGENT_STATE
 
 ## Phase
-- Плагин не запускается по .table — усиление хука.
+- Переписан плагин по реальным сигнатурам SDK 1.4.4.3.
 
 ## Last commit
-- `164ff7f` fix: defensive chat-menu registration.
+- `909e4df` fix: make on_send_message hook defensive.
 
 ## Known facts
-- Проблема: `.table` ничего не открывает. Шторки не при чем (нет настроек).
-- Причина: хук on_send_message падал на event.message.text; engine глушит
-  исключение, сообщение уходит CONTINUE — видно «ничего не происходит».
-- Фикс 1: on_send_message в try/except, текст читается защитно, фолбэк → CONTINUE.
-- Фикс 2: защитная регистрация `_register_send_hook` (с callback, потом без).
-- carsi.plugin: UTF-8, `__requirements__=[]`, без self.config. 10/10 тестов.
-- Новый sha256 `fe188f66410f10c5537263ac725594adf2be85e0a790e05c8b633de3f8cd02ee`, 9771 B.
+- Причина «команда не работает»: хук назывался on_send_message, но SDK вызывает
+  **on_send_message_hook(self, account, params)**; текст — **params.message**.
+  Хук не срабатывал → .table ничего не делал.
+- Переписано по официальным докам: add_on_send_message_hook() (no args),
+  CANCEL через HookResult(strategy=HookStrategy.CANCEL).
+- UI: ui.alert.AlertDialogBuilder + android EditText/LinearLayout,
+  контекст — get_last_fragment().getParentActivity(); настройки — create_settings
+  + get_setting/set_setting (вместо on_settings_loaded).
+- Меню: add_menu_item + MenuItemData(MESSAGE_CONTEXT_MENU) защитно.
+- Save: self.client(account).get_user_config().getCurrentUser(); send_text(me.id, body).
+- carsi.plugin: UTF-8, `__requirements__=[]`. 10/10 тестов.
+- sha256 `6c7d3285a95a178754af415d93ed5b2f543f05d71737ef4d1ab2024c34c80af8`, 12755 B.
 - extera-plugins.json обновлён. Release v1.0.0: ассет не прикреплён.
-
-## Open questions
-- add_on_send_message_hook сигнатура + ui.* проверятся на устройстве.
 
 ## Next step
 - Коммит+пуш; скачать carsi.plugin, установить, проверить .table.
