@@ -1,21 +1,22 @@
 # AGENT_STATE
 
 ## Phase
-- Лог не виден — усилены каналы записи + фильтр tag.
+- Перепроверен механизм логирования; добавлены лог на earliest стадиях.
 
 ## Last commit
-- `5c540bb` fix: log dialog build steps + bulletins fallback.
+- `69ce262` fix: multi-channel logcat logging.
 
 ## Known facts
-- Скинутый лог — только системные graphics/UI-строки, ни одной CArsi.
-  Фильтр plugin.carsi не применён либо self.logger не пишет в этот tag.
-- Фикс: _log() теперь пробует 3 канала: self.logger.info -> android.util.Log.i
-  (tag plugin.carsi) -> android_utils.log. Так строка гарантированно в logcat.
-- Хук срабатывает (CANCEL), но диалог не появляется — подозрение:
-  get_last_fragment/getParentActivity отдаёт None.
+- _log(): android.util.Log.i("plugin.carsi") -> self.logger.info -> android_utils.log.
+- Добавлены точки логирования: on_plugin_load (loaded/hook registered/menu),
+  начало on_send_message_hook (hook fired + message repr), skip-логи.
+- Теперь видно: загрузился ли плагин, вызван ли хук, какой текст пришёл,
+  сработала ли команда — даже если диалог не открывается.
+- Если после фильтра по plugin.carsi строк CArsi нет вовсе — значит
+  установлена старая версия без _log; переустановка обязательна.
 - carsi.plugin: UTF-8, `__requirements__=[]`. 10/10 тестов.
-- sha256 `350448454d101b16d0521764292acca5d25d7eba6fabf669d2b5a2397e06fe76`, 15089 B.
+- sha256 `88893c087324b356204fb4e12e307f3035bcf64a0300ed43c9fadddd934c152e`, 15891 B.
 - extera-plugins.json обновлён. Release v1.0.0: ассет не прикреплён.
 
 ## Next step
-- Коммит+пуш. Попросить фильтр logcat по CArsi и скинуть строки CArsi.
+- Коммит+пуш. Установить, фильтровать logcat по plugin.carsi, скинуть строки.

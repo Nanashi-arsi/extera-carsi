@@ -48,8 +48,11 @@ class CArsi(BasePlugin):
     # ---- SDK lifecycle: register hook + menu ----
     def on_plugin_load(self):
         self.command = self.get_setting(COMMAND_KEY, DEFAULT_COMMAND) or DEFAULT_COMMAND
+        self._log("CArsi: plugin loaded, command=%s" % self.command)
         self.add_on_send_message_hook()
+        self._log("CArsi: send hook registered")
         self._register_menu()
+        self._log("CArsi: menu registered")
 
     def _register_menu(self):
         """Register a message-context menu entry defensively.
@@ -95,11 +98,16 @@ class CArsi(BasePlugin):
 
     # ---- Hook: cancel configured command, open calculator ----
     def on_send_message_hook(self, account: int, params) -> HookResult:
+        # Log at the very top, before any check, so we can confirm the hook
+        # fires at all and see the exact message text the SDK passes.
+        self._log("CArsi: hook fired, message=%r" % (getattr(params, "message", None),))
         message = getattr(params, "message", None)
         if not isinstance(message, str):
+            self._log("CArsi: message not a str, skipping")
             return HookResult()
         text = message.strip()
         if not text.startswith(self.command):
+            self._log("CArsi: no command match (command=%r, text=%r), continuing" % (self.command, text))
             return HookResult()
         self._log("CArsi: command intercepted, opening calculator")
         # Remember the account so later steps (save) act on the right one.
@@ -116,23 +124,29 @@ class CArsi(BasePlugin):
 
     # ---- Logging helper (writes to logcat tag plugin.carsi) ----
     def _log(self, msg):
-        """Write to logcat via every available channel so the line is never lost."""
+        """Write to logcat tag plugin.carsi via every available channel.
+
+        Order: android.util.Log (standard, always writes) -> self.logger
+        (SDK logger, tag plugin.carsi) -> android_utils.log. The first channel
+        that works wins; the rest are fallbacks so a line is never lost.
+        """
+        msg = str(msg)
+        try:
+            from android.util import Log
+
+            Log.i("plugin.carsi", msg)
+            return
+        except Exception:
+            pass
         try:
             self.logger.info(msg)
             return
         except Exception:
             pass
         try:
-            from android.util import Log
-
-            Log.i("plugin.carsi", str(msg))
-            return
-        except Exception:
-            pass
-        try:
             from android_utils import log
 
-            log("[CArsi] " + str(msg))
+            log("[CArsi] " + msg)
         except Exception:
             pass
 
